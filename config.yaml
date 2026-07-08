@@ -1,0 +1,16 @@
+name: TVIS App
+version: "1.0.0"
+slug: tvis-app
+description: Browse TV Is My Pacifier's daily TV schedule, day by day.
+url: https://github.com/TheJayT/tvis-app
+arch:
+  - aarch64
+  - amd64
+  - armv7
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 3000
+panel_icon: mdi:television-classic
+panel_title: TVIS
