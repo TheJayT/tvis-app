@@ -44,7 +44,7 @@ async function loadDay(iso) {
   dateLabel.textContent = formatDateLabel(iso);
 
   try {
-    const res = await fetch(`/api/day?date=${iso}`);
+    const res = await fetch(`api/day?date=${iso}`);
     const data = await res.json();
 
     if (!res.ok) {
