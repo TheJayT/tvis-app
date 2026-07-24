@@ -16,10 +16,15 @@
     <button id="prevBtn" aria-label="Previous day">&larr; Prev</button>
     <div class="day-label">
       <div id="weekdayLabel">&nbsp;</div>
-      <div id="dateLabel">&nbsp;</div>
+      <button id="dateLabel" type="button" aria-label="Pick a date">&nbsp;</button>
+      <input id="datePicker" type="date" aria-label="Pick a date" />
     </div>
     <button id="nextBtn" aria-label="Next day">Next &rarr;</button>
   </nav>
+
+  <div class="today-row">
+    <button id="todayBtn" type="button">Today</button>
+  </div>
 
   <main id="content">
     <p class="status">Loading…</p>

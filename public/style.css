@@ -83,6 +83,7 @@ header h1 {
 .day-label {
   text-align: center;
   min-width: 220px;
+  position: relative;
 }
 
 #weekdayLabel {
@@ -94,6 +95,48 @@ header h1 {
 #dateLabel {
   color: var(--muted);
   font-size: 0.95rem;
+  background: none;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+}
+
+#dateLabel:hover {
+  color: var(--fg);
+  border-bottom-color: var(--muted);
+}
+
+#datePicker {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.today-row {
+  text-align: center;
+  margin: -0.5rem auto 1rem;
+}
+
+.today-row button {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.today-row button:hover {
+  border-color: var(--accent);
+  color: var(--fg);
 }
 
 main {

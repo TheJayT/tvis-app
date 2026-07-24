@@ -1,9 +1,11 @@
 const weekdayLabel = document.getElementById('weekdayLabel');
 const dateLabel = document.getElementById('dateLabel');
+const datePicker = document.getElementById('datePicker');
 const content = document.getElementById('content');
 const sourceLink = document.getElementById('sourceLink');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
+const todayBtn = document.getElementById('todayBtn');
 
 function toISO(date) {
   const y = date.getFullYear();
@@ -71,5 +73,19 @@ async function loadDay(iso) {
 
 prevBtn.addEventListener('click', () => loadDay(addDays(currentISO, -1)));
 nextBtn.addEventListener('click', () => loadDay(addDays(currentISO, 1)));
+todayBtn.addEventListener('click', () => loadDay(toISO(new Date())));
+
+dateLabel.addEventListener('click', () => {
+  datePicker.value = currentISO;
+  if (typeof datePicker.showPicker === 'function') {
+    datePicker.showPicker();
+  } else {
+    datePicker.focus();
+  }
+});
+
+datePicker.addEventListener('change', () => {
+  if (datePicker.value) loadDay(datePicker.value);
+});
 
 loadDay(currentISO);
