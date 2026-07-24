@@ -185,6 +185,15 @@ main a {
   color: var(--accent);
 }
 
+main a.show-link {
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+}
+
+main a.show-link:hover {
+  border-bottom-style: solid;
+}
+
 footer {
   text-align: center;
   color: var(--muted);

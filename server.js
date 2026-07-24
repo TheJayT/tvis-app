@@ -7,9 +7,11 @@ const CATEGORY_ID = 4; // "This Week on TV"
 const PER_PAGE = 20;
 const MAX_PAGES = 10; // ~200 weekly posts, well beyond any reasonable navigation range
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const SHOW_LINK_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // show identities rarely change
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const pageCache = new Map(); // page -> { fetchedAt, posts }
+const showLinkCache = new Map(); // title -> { url, fetchedAt }
 
 async function fetchPostsPage(page) {
   const cached = pageCache.get(page);
@@ -107,6 +109,91 @@ function deAccordion(html) {
   return $.html();
 }
 
+function imdbSearchUrl(title) {
+  return `https://www.imdb.com/find/?q=${encodeURIComponent(title)}&s=tt`;
+}
+
+function escapeAttr(str) {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+// TVmaze has no API key and no signup, so it's a direct link to a synopsis when it
+// has the show; otherwise fall back to an IMDb search (broader catalog: movies,
+// specials, docs TVmaze doesn't carry).
+//
+// Only a confirmed hit or a confirmed 404 gets cached long-term — a rate-limit or
+// network error must NOT be cached, or a transient hiccup permanently downgrades a
+// real show to the IMDb fallback for the full cache TTL.
+async function resolveShowLink(title) {
+  const cached = showLinkCache.get(title);
+  if (cached && Date.now() - cached.fetchedAt < SHOW_LINK_CACHE_TTL_MS) {
+    return cached.url;
+  }
+  try {
+    const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(title)}`, {
+      headers: { 'User-Agent': 'tvis-app/1.0' },
+    });
+    if (res.ok) {
+      const show = await res.json();
+      const url = show && show.url ? show.url : imdbSearchUrl(title);
+      showLinkCache.set(title, { url, fetchedAt: Date.now() });
+      return url;
+    }
+    if (res.status === 404) {
+      const url = imdbSearchUrl(title);
+      showLinkCache.set(title, { url, fetchedAt: Date.now() });
+      return url;
+    }
+  } catch (err) {
+    // Network hiccup — fall through to the uncached fallback below.
+  }
+  return imdbSearchUrl(title);
+}
+
+// Runs `fn` over `items` with at most `limit` in flight, to stay under TVmaze's
+// per-IP rate limit when a single day's schedule has 30+ unique titles.
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+// Wraps each show-name <strong> (skipping ones already linked, and the weekday
+// header) with a link to that show's description.
+async function linkShowTitles(html) {
+  const $ = cheerio.load(html, null, false);
+
+  const titles = new Set();
+  $('strong').each((_, el) => {
+    const $el = $(el);
+    if ($el.parents('a').length) return;
+    const text = $el.text().trim();
+    if (!text || WEEKDAYS.includes(text)) return;
+    titles.add(text);
+  });
+
+  const titleList = Array.from(titles);
+  const resolved = await mapWithConcurrency(titleList, 5, resolveShowLink);
+  const links = new Map(titleList.map((title, i) => [title, resolved[i]]));
+
+  $('strong').each((_, el) => {
+    const $el = $(el);
+    if ($el.parents('a').length) return;
+    const url = links.get($el.text().trim());
+    if (!url) return;
+    $el.wrap(`<a href="${escapeAttr(url)}" target="_blank" rel="noopener" class="show-link"></a>`);
+  });
+
+  return $.html();
+}
+
 const app = express();
 
 app.get('/api/day', async (req, res) => {
@@ -129,11 +216,13 @@ app.get('/api/day', async (req, res) => {
       return res.json({ date: dateParam, hasData: false });
     }
 
+    const html = await linkShowTitles(deAccordion(entry.html.join('\n')));
+
     res.json({
       date: dateParam,
       hasData: true,
       weekday: entry.weekday,
-      html: deAccordion(entry.html.join('\n')),
+      html,
       weekTitle: post.title.rendered,
       sourceUrl: post.link,
     });
