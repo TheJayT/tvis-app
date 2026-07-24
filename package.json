@@ -4,6 +4,7 @@
   "description": "Browse TV Is My Pacifier's daily TV schedules, day by day.",
   "main": "server.js",
   "type": "commonjs",
+  "license": "MIT",
   "scripts": {
     "start": "node server.js"
   },
